@@ -138,7 +138,7 @@ for a fuller example including the S3 backend.
 | `ingest` | Optional stateless `odbingest` write pool (Deployment). Absent ⇒ symmetric nodes handle ingest. Takes `replicas` (default 2), `image`, `service`, `tenant`, `extraConfig` and the standard scheduling/security knobs. |
 | `ingest.tenant` | Opt-in multi-tenant write routing: `{header, resourceAttributes, default, require}`. **Absent by default, and that is the recommended setting** — see [Ingest tenancy](#ingest-tenancy). |
 | `query` | Optional stateless `odbselect` query pool (Deployment). Absent ⇒ symmetric nodes answer queries. Same knobs as `ingest`. Which APIs it serves follows `spec.signals`. |
-| `image` / `imagePullPolicy` / `imagePullSecrets` | oteldb container image (default `ghcr.io/oteldb/oteldb:v0.54.0`). |
+| `image` / `imagePullPolicy` / `imagePullSecrets` | oteldb container image (default `ghcr.io/oteldb/oteldb:v0.56.0`). |
 | `etcd.endpoints` | **Required.** External etcd endpoint list. |
 | `storage.backend` | `file` (default, per-node PVC) or `s3` (shared object store). |
 | `storage.dir` / `size` / `storageClassName` / `accessModes` | Per-pod data volume (parts + WAL). |
@@ -151,8 +151,8 @@ for a fuller example including the S3 backend.
 | `cluster.staticZone` | Fixed failure-domain label for the cluster's nodes (ring zone-spreading). |
 | `signals` | Which signals to serve (all default on). Disabling one drops its backend, its API bind and its ports; disabling all is rejected. |
 | `engine` | Storage engine tuning: `flushInterval`, `readCacheSize`, `decodeCacheSize`, `decodeMemoryLimit`, `aggregateStats`. |
-| `policy.retention.maxAge` | How long data is kept (e.g. `720h`). Empty retains forever. Enforced at merge time by dropping whole partitions, so data can outlive the window briefly. |
-| `policy.retention.maxBytes` | Retained-bytes budget. **Accepted but not enforced yet** by the storage engine ([oteldb/storage#224](https://github.com/oteldb/storage/issues/224)) — use `maxAge` to bound disk growth. |
+| `policy.retention.maxAge` | Maximum readable age (e.g. `720h`). Physical cleanup runs in the background. |
+| `policy.retention.maxBytes` | Stored-bytes budget per tenant on each node, pooled across signals and shards. Background cleanup removes older data first and retains the newest part. |
 | `policy.limits` | Per-node admission control: `ingestBytesPerSecond`, `maxInFlightBytes`, `maxSeries`, `maxSeriesSoft`, `maxPartSize`. Over-budget writes are shed as OTLP partial success rather than buffered. |
 | `policy.downsample[]` | Merge-time age-tiered rollup: `{after, interval, agg}`. Samples past `after` collapse to one per `interval` bucket. **Lossy and irreversible.** |
 | `policy.precision[]` | Age-tiered lossy float precision: `{after, bits}`. Parts past `after` keep only `bits` mantissa bits. **Lossy and irreversible.** |
@@ -163,11 +163,18 @@ for a fuller example including the S3 backend.
 | `resources`, `nodeSelector`, `affinity`, `tolerations`, `topologySpreadConstraints`, `podSecurityContext`, `securityContext`, `podAnnotations`, `podLabels`, `serviceAccountName` | Standard pod scheduling/security knobs. |
 | `extraConfig` | Arbitrary raw oteldb config **deep-merged** over the generated config — for fields the CRD does not model (auth, prometheus tuning, …). Nested objects merge key by key (`storage.policy` does not wipe `storage.backend`); operator-owned paths are [reserved](#reserved-extraconfig-paths). |
 
-> `spec.policy` maps onto oteldb's `storage.policy`. `downsample`, `precision` and `recompress`
-> work against oteldb v0.48.0; `retention` and `limits` landed upstream **after** it. Older oteldb
-> builds — including the operator's current default image — ignore unknown config keys silently,
-> so on those the two newer blocks are accepted by the API server and have no effect. Pin a newer
-> `spec.image` before relying on them.
+`spec.policy` maps onto oteldb's `storage.policy`. If you pin a custom image, verify it supports the
+policies you configure.
+
+### Upgrading custom storage configuration
+
+Remove `storage.disable_trace_vertical_merge` from `spec.extraConfig` before upgrading. To keep
+trace vertical merges disabled, set `storage.record_vertical_merge_signals: []`. Use `[log]` to
+keep log vertical merges enabled as well. To use the default, omit the signal list.
+
+Remove `storage.metric_disk_series`, `storage.metric_series_chunks`, and
+`storage.metric_async_pressure_flush` from `spec.extraConfig`. The new storage engine selects
+these paths automatically where the backend supports them.
 
 ### Erasure coding
 

@@ -40,14 +40,13 @@ spec:
     traces: true
     profiles: true
 
-  # The per-tenant storage policy (oteldb's storage.policy). Needs an oteldb newer than v0.48.0 —
-  # older builds ignore these keys silently.
+  # The per-tenant storage policy (oteldb's storage.policy).
   policy:
-    # Keep 30 days of data. Enforced at merge time by dropping whole partitions, so data can
-    # outlive the window until the partition holding it has fully expired.
+    # Query the last 30 days of data. Physical cleanup runs in the background.
     retention:
       maxAge: 720h
-      # maxBytes is accepted but not enforced by the storage engine yet (oteldb/storage#224).
+      # Optional stored-bytes budget per tenant on each node, pooled across signals and shards.
+      # maxBytes: 20Gi
 
     # Per-node admission control: over-budget writes are shed and reported as OTLP partial
     # success, so an overload degrades instead of OOMing.
