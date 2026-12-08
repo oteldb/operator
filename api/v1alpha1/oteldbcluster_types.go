@@ -601,11 +601,9 @@ type EngineSpec struct {
 
 // PolicySpec is the per-tenant storage policy, mapping 1:1 onto oteldb's storage.policy block.
 //
-// Downsample, Precision and Recompress work against oteldb v0.48.0. Retention and Limits landed in
-// oteldb's config after it; older builds ignore unknown config keys silently, so against those
-// those two are accepted and do nothing — pin a newer Image before relying on them.
+// A custom oteldb image must support the configured policies.
 type PolicySpec struct {
-	// Retention bounds how long ingested data is kept. Empty retains forever.
+	// Retention bounds stored data by age and bytes. Empty disables retention.
 	// +optional
 	Retention RetentionSpec `json:"retention,omitempty"`
 
@@ -735,18 +733,14 @@ type ECSpec struct {
 	After *metav1.Duration `json:"after,omitempty"`
 }
 
-// RetentionSpec bounds how long data is kept. Enforcement happens at merge time and drops whole
-// partitions — never individual rows — so data can outlive the window until the partition holding
-// it has fully expired.
+// RetentionSpec bounds readable data by age and stored data by age and size.
 type RetentionSpec struct {
-	// MaxAge is the maximum age of retained data (e.g. "720h"). Empty retains forever.
+	// MaxAge is the maximum readable age (e.g. "720h"). Cleanup runs in the background.
 	// +optional
 	MaxAge *metav1.Duration `json:"maxAge,omitempty"`
 
-	// MaxBytes is the total retained-bytes budget across every signal on a node.
-	//
-	// oteldb accepts it, but the storage engine does not enforce it yet (oteldb/storage#224), so
-	// setting it alone bounds nothing today. Use MaxAge to bound disk growth.
+	// MaxBytes is the stored-bytes budget per tenant on each node, pooled across signals and shards.
+	// Background cleanup removes the oldest data first and retains the newest part.
 	// +optional
 	MaxBytes *resource.Quantity `json:"maxBytes,omitempty"`
 }
