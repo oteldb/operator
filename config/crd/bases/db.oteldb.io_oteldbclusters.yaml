@@ -3328,22 +3328,20 @@ spec:
                     - after
                     type: object
                   retention:
-                    description: Retention bounds how long ingested data is kept.
-                      Empty retains forever.
+                    description: Retention bounds stored data by age and bytes. Empty
+                      disables retention.
                     properties:
                       maxAge:
-                        description: MaxAge is the maximum age of retained data (e.g.
-                          "720h"). Empty retains forever.
+                        description: MaxAge is the maximum readable age (e.g. "720h").
+                          Cleanup runs in the background.
                         type: string
                       maxBytes:
                         anyOf:
                         - type: integer
                         - type: string
                         description: |-
-                          MaxBytes is the total retained-bytes budget across every signal on a node.
-
-                          oteldb accepts it, but the storage engine does not enforce it yet (oteldb/storage#224), so
-                          setting it alone bounds nothing today. Use MaxAge to bound disk growth.
+                          MaxBytes is the stored-bytes budget per tenant on each node, pooled across signals and shards.
+                          Background cleanup removes the oldest data first and retains the newest part.
                         pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
                         x-kubernetes-int-or-string: true
                     type: object
