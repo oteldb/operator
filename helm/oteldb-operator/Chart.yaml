@@ -1,0 +1,11 @@
+apiVersion: v2
+name: oteldb-operator
+description: Kubernetes controller for OtelDBCluster resources
+type: application
+version: 0.1.0
+appVersion: "sha-7d07c79"
+home: https://github.com/oteldb/operator
+sources:
+  - https://github.com/oteldb/operator/tree/main/helm/oteldb-operator
+annotations:
+  org.opencontainers.image.source: https://github.com/oteldb/operator

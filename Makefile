@@ -144,6 +144,11 @@ docker-buildx: ## Build and push docker image for the manager for cross-platform
 	- $(CONTAINER_TOOL) buildx rm operator-builder
 	rm Dockerfile.cross
 
+.PHONY: helm-manifests
+helm-manifests: ## Sync the Helm chart from the generated CRD and RBAC manifests.
+	cp config/crd/bases/db.oteldb.io_oteldbclusters.yaml helm/oteldb-operator/crds/
+	cp config/rbac/role.yaml config/rbac/leader_election_role.yaml config/rbac/metrics_auth_role.yaml config/rbac/metrics_reader_role.yaml helm/oteldb-operator/files/
+
 .PHONY: build-installer
 build-installer: manifests generate kustomize ## Generate a consolidated YAML with CRDs and deployment.
 	mkdir -p dist
