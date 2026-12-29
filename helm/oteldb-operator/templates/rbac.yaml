@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "oteldb-operator.labels" . | nindent 4 }}
+{{ include "oteldb-operator.role" (dict "root" . "file" "role" "bind" true) }}
+{{ include "oteldb-operator.role" (dict "root" . "file" "leader_election_role" "bind" true) }}
+{{- if .Values.metrics.enabled }}
+{{ include "oteldb-operator.role" (dict "root" . "file" "metrics_auth_role" "bind" true) }}
+{{ include "oteldb-operator.role" (dict "root" . "file" "metrics_reader_role" "bind" false) }}
+{{- end }}

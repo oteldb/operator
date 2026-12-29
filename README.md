@@ -337,6 +337,18 @@ should go. Neither state was a decision; `spec.admin` is.
 
 ## Getting Started
 
+Install the operator with Helm.
+
+```sh
+helm upgrade --install oteldb-operator oci://ghcr.io/oteldb/charts/oteldb-operator \
+  --version 0.1.0 --namespace operator-system --create-namespace --wait
+```
+
+The [chart](helm/oteldb-operator) installs the CRD and cluster-wide controller.
+Point an `OtelDBCluster` at your etcd endpoints to deploy oteldb.
+
+### From source
+
 Prerequisites: Go 1.26+, a Kubernetes cluster, `kubectl`, and (for building the image) Docker.
 
 ```sh
@@ -362,7 +374,7 @@ Uninstall with `make undeploy` / `make uninstall`.
 ## Development
 
 ```sh
-make manifests generate   # regenerate CRDs, RBAC, and deepcopy after editing api/
+make manifests generate helm-manifests   # refresh CRDs, RBAC, deepcopy and the Helm copies
 make test                 # unit tests + envtest integration tests
 make lint
 ```

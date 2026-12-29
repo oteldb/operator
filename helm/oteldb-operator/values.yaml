@@ -1,0 +1,21 @@
+image:
+  repository: ghcr.io/oteldb/operator
+  # Defaults to the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+replicaCount: 1
+# The controller uses leader election even when a single replica is running.
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 128Mi
+metrics:
+  # The controller authenticates and authorizes requests to /metrics over HTTPS.
+  enabled: true
+nodeSelector: {}
+tolerations: []
+affinity: {}
